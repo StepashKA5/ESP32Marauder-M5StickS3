@@ -396,6 +396,7 @@ void setup()
   
   // Preset SPI CS pins to avoid bus conflicts
   #if defined(HAS_SCREEN) && !defined(MARAUDER_POOM)
+    pinMode(TFT_CS, OUTPUT);
     digitalWrite(TFT_CS, HIGH);
   #endif
   

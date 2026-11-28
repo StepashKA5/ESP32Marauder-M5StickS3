@@ -1090,7 +1090,8 @@ class WiFiScan
     byte src_mac[6] = {};
 
     #ifdef HAS_SCREEN
-      #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
+      // Landscape mini screens (StickS3) plot the analyzer across the full screen width
+      #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV) && !defined(MARAUDER_M5STICKS3)
         int16_t _analyzer_values[TFT_WIDTH];
         int16_t _temp_analyzer_values[TFT_WIDTH];
       #else

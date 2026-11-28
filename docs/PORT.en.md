@@ -1,7 +1,7 @@
 # M5StickS3 port — technical notes
 
-Target: **M5StickS3**, SoC ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM),
-panel ST7789 240x135 in landscape, backlight on GPIO38, two buttons, IR, ES8311 codec.
+The board: **M5StickS3**, SoC ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM), an
+ST7789 240x135 panel in landscape, backlight on GPIO38, two buttons, IR, ES8311 codec.
 
 ## Pin map (from the M5Stack schematic / Bruce board config)
 
@@ -20,7 +20,7 @@ panel ST7789 240x135 in landscape, backlight on GPIO38, two buttons, IR, ES8311 
 | IR TX / RX | 46 / 42 |
 | M5PM1 PMIC | I2C 0x6E (battery 0x22, VIN 0x24) |
 
-Buttons map to Marauder's `C` (select) and `D` (next); there is no third button.
+The buttons are Marauder's `C` (select) and `D` (next). There is no third button.
 
 ## Build
 
@@ -29,11 +29,12 @@ python -m pip install platformio
 powershell -ExecutionPolicy Bypass -File pio\build.ps1
 ```
 
-`build.ps1` renders `pio\platformio.ini` from `pio\platformio.ini.in` — it substitutes the
-Network library paths of the local PlatformIO installation, because PlatformIO does not
-propagate framework library includes into third-party library builds.
+`build.ps1` renders `pio\platformio.ini` from `pio\platformio.ini.in`. The reason is
+annoying but simple: PlatformIO does not propagate framework library includes into
+third-party library builds, so the Network library paths of the local installation have to
+be substituted by hand.
 
-Toolchain: pioarduino **55.03.39** (Arduino core 3.3.9, IDF 5.5.4). Do not mix with
+Toolchain: pioarduino **55.03.39** (Arduino core 3.3.9, IDF 5.5.4). Do not mix it with
 Arduino core 2.x — the patches below target the 3.x SPI/RMT layout.
 
 ## Flash
@@ -43,9 +44,9 @@ python -m esptool --port COM12 --baud 921600 --before default-reset --after hard
   write-flash -z --flash_mode dio --flash_freq 80m --flash_size detect 0x0 firmware.factory.bin
 ```
 
-`--flash_mode dio` is required: the QIO header hangs the second-stage bootloader
-(`TG0WDT_SYS_RST` before the app starts). M5Burner uses the same mode, so the release
-image can be burned there without changes.
+`--flash_mode dio` is required. A QIO header hangs the second-stage bootloader
+(`TG0WDT_SYS_RST` before the app starts). M5Burner uses the same mode, so the release image
+can be burned there without changes.
 
 ## Why each patch exists
 
@@ -62,15 +63,19 @@ image can be burned there without changes.
 
 ## Behavioural changes on this board
 
-- 4 menu rows, 26 px each, 2x GLCD text; labels truncated to the 228 px available width.
-- Selection is a flat white plate; the stock per-item coloured highlight left 1 px stripes.
-- Marquee scrolling and the per-second `updateStatusBar()` are disabled — both repainted
-  the row and the whole bar, which read as flicker.
-- Status bar: channel, current menu title, battery percentage or `USB` when VIN is present.
-- No OTA: the 8 MB partition table has a single factory app, so updates go over USB only.
+Four menu rows, 26 px each, 2x GLCD text; labels are truncated to the 228 px of width that
+are actually there.
+
+The stock per-item coloured highlight left 1 px stripes, so selection is a flat white plate
+now. Marquee scrolling and the per-second `updateStatusBar()` are disabled — both repainted
+the row and the whole bar, and the result read as flicker. The bar itself carries the
+channel, the current menu title, and the battery percentage, or `USB` when VIN is present.
+
+No OTA either. The 8 MB partition table has a single factory app, so updates go over USB
+only.
 
 ## Verified
 
 Boot, banner, button navigation across menus, passive Wi-Fi scan, BLE scan, CLI commands,
-battery/USB indication, long idle without watchdog resets. Attack features are not exercised
+battery/USB indication, long idle without watchdog resets. Attack features were not run
 against third-party networks.

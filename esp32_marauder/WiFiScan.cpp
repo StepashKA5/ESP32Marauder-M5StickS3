@@ -3146,7 +3146,11 @@ bool WiFiScan::shutdownWiFi() {
   if (this->wifi_initialized) {
     if (!this->wifi_connected) {
       esp_wifi_set_promiscuous(false);
-      WiFi.disconnect();
+      // Only tear down a station link that actually exists; otherwise IDF logs
+      // "STA disconnect failed" on every stopscan.
+      if (WiFi.status() == WL_CONNECTED) {
+        WiFi.disconnect();
+      }
       WiFi.mode(WIFI_OFF);
 
       dst_mac = "ff:ff:ff:ff:ff:ff";
@@ -11165,7 +11169,7 @@ void WiFiScan::changeChannel(int chan) {
         this->drawPacketMonitorControls(); // GCOVR_EXCL_LINE
     #endif // GCOVR_EXCL_LINE
     if (this->currentScanMode == WIFI_SCAN_CHAN_ANALYZER) {
-      #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
+      #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV) && !defined(MARAUDER_M5STICKS3)
         this->addAnalyzerValue(this->set_channel * -1, -72, this->_analyzer_values, TFT_WIDTH);
       #else
         this->addAnalyzerValue(this->set_channel * -1, -72, this->_analyzer_values, SCREEN_WIDTH);
@@ -11293,7 +11297,7 @@ void WiFiScan::signalAnalyzerLoop(uint32_t tick) {
         (this->currentScanMode == WIFI_SCAN_CHAN_ANALYZER)) {
       if (tick - this->initTime >= BANNER_TIME) {
         this->initTime = millis();
-        #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
+        #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV) && !defined(MARAUDER_M5STICKS3)
           this->addAnalyzerValue(this->_analyzer_value * BASE_MULTIPLIER, -72, this->_analyzer_values, TFT_WIDTH);
         #else
           this->addAnalyzerValue(this->_analyzer_value * BASE_MULTIPLIER, -72, this->_analyzer_values, SCREEN_WIDTH);
@@ -11535,13 +11539,20 @@ void WiFiScan::channelActivityLoop(uint32_t tick) {
 
 void WiFiScan::displayAnalyzerString(String str) {
   #ifdef HAS_SCREEN
+    #if defined(MARAUDER_M5STICKS3)
+      const int base_y = SCREEN_HEIGHT;
+      const int text_width = SCREEN_WIDTH;
+    #else
+      const int base_y = TFT_HEIGHT;
+      const int text_width = TFT_WIDTH;
+    #endif
     display_obj.tft.fillRect(0, 
-                            TFT_HEIGHT - GRAPH_VERT_LIM - (CHAR_WIDTH * 4), 
-                            TFT_WIDTH, 
+                            base_y - GRAPH_VERT_LIM - (CHAR_WIDTH * 4), 
+                            text_width, 
                             CHAR_WIDTH + 2, 
                             TFT_BLACK);
     //display_obj.tft.drawCentreString("Frames/" + (String)BANNER_TIME + "ms", TFT_WIDTH / 2, TFT_HEIGHT - GRAPH_VERT_LIM - (CHAR_WIDTH * 2), 1);
-    display_obj.tft.setCursor(0, TFT_HEIGHT - GRAPH_VERT_LIM - (CHAR_WIDTH * 4));
+    display_obj.tft.setCursor(0, base_y - GRAPH_VERT_LIM - (CHAR_WIDTH * 4));
     display_obj.tft.setTextSize(1);
     display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK);
     display_obj.tft.println(str);
@@ -12732,6 +12743,14 @@ void WiFiScan::runFoxHunt(uint32_t currentTime) {
 
     display_obj.tft.fillRect(0, (TFT_HEIGHT / 3), TFT_WIDTH, TFT_HEIGHT / 3, TFT_BLACK);
 
+    #if defined(MARAUDER_M5STICKS3)
+      const int rssi_bar_y = (SCREEN_HEIGHT / 4) * 3;
+      const int rssi_bar_width = SCREEN_WIDTH;
+    #else
+      const int rssi_bar_y = (TFT_HEIGHT / 4) * 3;
+      const int rssi_bar_width = TFT_WIDTH;
+    #endif
+
     #ifdef HAS_BT
       if ((currentScanMode == BT_SCAN_FOX_HUNT) && this->fox_hunt_target.active) {
             int targ_rssi = this->fox_hunt_target.rssi;
@@ -12764,8 +12783,8 @@ void WiFiScan::runFoxHunt(uint32_t currentTime) {
               display_obj.showCenterText(String(targ_rssi).c_str(), (TFT_HEIGHT / 3), false, 3);
             #endif
 
-            display_obj.tft.fillRect(0, (TFT_HEIGHT / 4) * 3, rssiToBarWidth(targ_rssi), 20, rssiToColorScaled(targ_rssi));
-            display_obj.tft.fillRect(rssiToBarWidth(targ_rssi), (TFT_HEIGHT / 4) * 3, TFT_WIDTH, 20, TFT_BLACK);
+            display_obj.tft.fillRect(0, rssi_bar_y, rssiToBarWidth(targ_rssi), 20, rssiToColorScaled(targ_rssi));
+            display_obj.tft.fillRect(rssiToBarWidth(targ_rssi), rssi_bar_y, rssi_bar_width, 20, TFT_BLACK);
       }
     #endif
 
@@ -12812,8 +12831,8 @@ void WiFiScan::runFoxHunt(uint32_t currentTime) {
             display_obj.showCenterText(String(targ_rssi).c_str(), (TFT_HEIGHT / 3), false, 3);
           #endif
 
-          display_obj.tft.fillRect(0, (TFT_HEIGHT / 4) * 3, rssiToBarWidth(targ_rssi), 20, rssiToColorScaled(targ_rssi));
-          display_obj.tft.fillRect(rssiToBarWidth(targ_rssi), (TFT_HEIGHT / 4) * 3, TFT_WIDTH, 20, TFT_BLACK);
+          display_obj.tft.fillRect(0, rssi_bar_y, rssiToBarWidth(targ_rssi), 20, rssiToColorScaled(targ_rssi));
+          display_obj.tft.fillRect(rssiToBarWidth(targ_rssi), rssi_bar_y, rssi_bar_width, 20, TFT_BLACK);
     }
   #endif
 }

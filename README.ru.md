@@ -3,15 +3,16 @@
 Порт [ESP32 Marauder](https://github.com/justcallmekoko/ESP32Marauder) v1.21.0 на
 **M5StickS3** (ESP32-S3-PICO-1-N8R8, 8 МБ flash, 8 МБ PSRAM).
 
-Это патч поверх апстрима, а не переписывание: экран, кнопки, питание панели,
+Не переписывание с нуля, а патч поверх апстрима: экран, кнопки, питание панели,
 статус-бар и сборочное окружение под конкретную плату.
 
 **English: [README.md](README.md)**
 
 ## Состояние
 
-Работает: загрузка, меню, обе кнопки, пассивный скан Wi-Fi, скан BLE, консоль по USB
-(`help`, `scanall`, `stopscan`, `settings`, `reboot`), реальный заряд и индикация USB.
+Загрузка и меню работают. Обе кнопки живые. Пассивный скан Wi-Fi и скан BLE — тоже.
+Консоль по USB понимает `help`, `scanall`, `stopscan`, `settings`, `reboot`; заряд
+показывается настоящий, USB определяется.
 
 Чего в этой плате нет физически: SD-карты, GPS, тача, отдельного топливомера, RGB-светодиода.
 Соответствующие ветки Marauder либо скрыты, либо ничего не делают.
@@ -22,8 +23,8 @@
 
 `releases/M5StickS3-Marauder-v1.21.0.bin` — слитый factory-образ, писать по адресу `0x0`.
 
-**M5Burner:** добавить файл как локальную прошивку и жечь как есть (M5Burner пишет с
-`--flash_mode dio`, как и нужно этому образу).
+**M5Burner:** добавить файл как локальную прошивку и жечь как есть — M5Burner пишет с
+`--flash_mode dio`, как и нужно этому образу.
 
 **esptool:**
 
@@ -43,8 +44,8 @@ python -m pip install platformio
 powershell -ExecutionPolicy Bypass -File pio\build.ps1
 ```
 
-`pio\build.ps1` генерирует `pio\platformio.ini` из шаблона `pio\platformio.ini.in`,
-подставляя пути к библиотеке Network на твоей машине, и запускает PlatformIO.
+`pio\build.ps1` генерирует `pio\platformio.ini` из шаблона `pio\platformio.ini.in` —
+подставляет пути к библиотеке Network на твоей машине и запускает PlatformIO.
 Тулчейн: pioarduino 55.03.39 (Arduino core 3.3.9 / IDF 5.5.4).
 
 Результат: `pio\.pio\build\marauder-sticks3\firmware.factory.bin`.
@@ -53,11 +54,9 @@ powershell -ExecutionPolicy Bypass -File pio\build.ps1
 
 ## Документация
 
-| Документ | Что внутри |
-|---|---|
-| [docs/PORT.ru.md](docs/PORT.ru.md) | распиновка, сборка, прошивка, зачем каждый патч |
-| [docs/KNOWN_ISSUES.ru.md](docs/KNOWN_ISSUES.ru.md) | известные баги, ограничения, что не проверено |
-| [docs/LEGAL.ru.md](docs/LEGAL.ru.md) | правовая оговорка, лицензии, допустимое использование |
+В [docs/PORT.ru.md](docs/PORT.ru.md) — распиновка, сборка, прошивка и разбор каждого патча.
+[docs/KNOWN_ISSUES.ru.md](docs/KNOWN_ISSUES.ru.md) — это баги, ограничения и то, что не
+проверено. Правовая часть и лицензии — в [docs/LEGAL.ru.md](docs/LEGAL.ru.md).
 
 English: [docs/PORT.en.md](docs/PORT.en.md), [docs/KNOWN_ISSUES.en.md](docs/KNOWN_ISSUES.en.md),
 [docs/LEGAL.en.md](docs/LEGAL.en.md).
@@ -65,7 +64,7 @@ English: [docs/PORT.en.md](docs/PORT.en.md), [docs/KNOWN_ISSUES.en.md](docs/KNOW
 ## Лицензия
 
 Апстрим ESP32 Marauder — AGPL-3.0, форк сохраняет эту лицензию. Вложенные библиотеки
-остаются под своими лицензиями (TFT_eSPI, NimBLE-Arduino, ArduinoJson, LinkedList,
-AsyncTCP, ESPAsyncWebServer, ESP32Ping, MicroNMEA, EspSoftwareSerial, Adafruit BusIO).
+остаются под своими лицензиями: TFT_eSPI, NimBLE-Arduino, ArduinoJson, LinkedList, AsyncTCP,
+ESPAsyncWebServer, ESP32Ping, MicroNMEA, EspSoftwareSerial, Adafruit BusIO.
 
 Перед использованием и распространением прочитай [docs/LEGAL.ru.md](docs/LEGAL.ru.md).

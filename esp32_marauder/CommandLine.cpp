@@ -732,7 +732,12 @@ void CommandLine::runCommand(String input) {
     int ch_set = this->argSearch(&cmd_args, "-s");
 
     if (ch_set != -1) {
-      wifi_scan_obj.set_channel = cmd_args.get(ch_set + 1).toInt();
+      int ch_value = cmd_args.get(ch_set + 1).toInt();
+      if (ch_value < 1 || ch_value > MAX_CHANNEL) {
+        Serial.println(F("Invalid channel. Use 1-14."));
+        return;
+      }
+      wifi_scan_obj.set_channel = ch_value;
       wifi_scan_obj.changeChannel();
       Serial.println(wifi_scan_obj.set_channel);
     }
@@ -1144,7 +1149,12 @@ void CommandLine::runCommand(String input) {
       }
       
       if (ch_sw != -1) {
-        wifi_scan_obj.set_channel = cmd_args.get(ch_sw + 1).toInt();
+        int ch_value = cmd_args.get(ch_sw + 1).toInt();
+        if (ch_value < 1 || ch_value > MAX_CHANNEL) {
+          Serial.println(F("Invalid channel. Use 1-14."));
+          return;
+        }
+        wifi_scan_obj.set_channel = ch_value;
         wifi_scan_obj.changeChannel();
         Serial.println("Set channel: " + (String)wifi_scan_obj.set_channel);
         

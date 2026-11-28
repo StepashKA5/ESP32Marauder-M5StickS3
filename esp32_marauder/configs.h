@@ -1427,7 +1427,8 @@
 
       #define SCREEN_BUFFER
 
-      #define MAX_SCREEN_BUFFER 9
+      // 8 rows of 12 px fit above the 135 px landscape screen edge
+      #define MAX_SCREEN_BUFFER 8
 
       #define BANNER_TEXT_SIZE 1
 
@@ -1450,7 +1451,7 @@
       #define SCREEN_HEIGHT TFT_WIDTH // 135 in landscape
       #define HEIGHT_1 TFT_WIDTH
       #define WIDTH_1 TFT_WIDTH
-      #define STANDARD_FONT_CHAR_LIMIT (TFT_WIDTH/6) // number of characters on a single line with normal font
+      #define STANDARD_FONT_CHAR_LIMIT (SCREEN_WIDTH / 6) // number of characters on a single line with normal font
       #define TEXT_HEIGHT (TFT_HEIGHT/10) // Height of text to be printed and scrolled
       #define BOT_FIXED_AREA 0 // Number of lines in bottom fixed area (lines counted from bottom of screen)
       #define TOP_FIXED_AREA 48 // Number of lines in top fixed area (lines counted from top of screen)

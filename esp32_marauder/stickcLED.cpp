@@ -2,7 +2,12 @@
 #include "stickcLED.h"
 // NB M5Stick C Plus LED is active low, so digitalWrite() calls are inverted
 
-#ifdef MARAUDER_M5STICKCP2
+#if defined(MARAUDER_M5STICKS3)
+    // StickS3 has no discrete LED; GPIO10 is the Grove I2C SDA line.
+    #define M5LED_ON LOW
+    #define M5LED_OFF HIGH
+    #define STICKC_LED_PIN -1
+#elif defined(MARAUDER_M5STICKCP2)
     #define M5LED_ON HIGH
     #define M5LED_OFF LOW
     #define STICKC_LED_PIN 19
@@ -15,6 +20,7 @@
 #if defined(MARAUDER_M5STICKC) || defined(MARAUDER_M5STICKCP2)
 
 void stickcLED::RunSetup() {
+    if (STICKC_LED_PIN < 0) return;
     pinMode(STICKC_LED_PIN, OUTPUT);
 
 if (!settings_obj.loadSetting<bool>("EnableLED")) {
@@ -38,6 +44,7 @@ delay(50);
 }
 
 void stickcLED::attackLED() {
+  if (STICKC_LED_PIN < 0) return;
   if (!settings_obj.loadSetting<bool>("EnableLED"))
     return;
     
@@ -47,6 +54,7 @@ void stickcLED::attackLED() {
 }
 
 void stickcLED::sniffLED() {
+  if (STICKC_LED_PIN < 0) return;
   if (!settings_obj.loadSetting<bool>("EnableLED"))
     return;
     
@@ -56,6 +64,7 @@ void stickcLED::sniffLED() {
 }
 
 void stickcLED::offLED() {
+  if (STICKC_LED_PIN < 0) return;
   if (!settings_obj.loadSetting<bool>("EnableLED"))
     return;
   
@@ -63,6 +72,7 @@ void stickcLED::offLED() {
 }
 
 void stickcLED::main() {
+  if (STICKC_LED_PIN < 0) return;
   // do nothing
 }
 

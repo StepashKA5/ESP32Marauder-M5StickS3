@@ -3713,7 +3713,7 @@ void MenuFunctions::buildWiFiGeneralMenu()
       this->changeMenu(current_menu);
     });
   #endif
-  #if (!defined(HAS_TOUCH) && defined(HAS_BUTTONS))
+  #if (!defined(HAS_TOUCH) && defined(HAS_BUTTONS) && !defined(MARAUDER_M5STICKS3)) // no mini keyboard on StickS3
     this->addNodes(&wifiGeneralMenu, text_table1[1], TFTNAVY, KEYBOARD_ICO, [this](){
       this->changeMenu(&miniKbMenu, true);
       #ifdef HAS_MINI_KB
@@ -5258,20 +5258,24 @@ void MenuFunctions::buildLazyMenu(Menu* menu)
           this->drawStatusBar();
           wifi_scan_obj.StartScan(WIFI_SCAN_EAPOL, TFT_VIOLET);
         });
+        #if !defined(MARAUDER_M5STICKS3) // no Packet Monitor renderer on this board
         this->addNodes(menu, text_table1[45], TFTBLUE, PACKET_MONITOR, [this]() {
           wifi_scan_obj.StartScan(WIFI_PACKET_MONITOR, TFT_BLUE);
         });
+        #endif
       #else
         this->addNodes(menu, text_table1[46], TFTVIOLET, EAPOL, [this]() {
           display_obj.clearScreen();
           this->drawStatusBar();
           wifi_scan_obj.StartScan(WIFI_SCAN_EAPOL, TFT_VIOLET);
         });
+        #if !defined(MARAUDER_M5STICKS3) // no Packet Monitor renderer on this board
         this->addNodes(menu, text_table1[45], TFTBLUE, PACKET_MONITOR, [this]() {
           display_obj.clearScreen();
           this->drawStatusBar();
           wifi_scan_obj.StartScan(WIFI_PACKET_MONITOR, TFT_BLUE);
         });
+        #endif
       #endif
       this->addNodes(menu, "Channel Analyzer", TFTCYAN, PACKET_MONITOR, [this]() {
         display_obj.clearScreen();
@@ -5634,9 +5638,11 @@ void MenuFunctions::buildLazyMenu(Menu* menu)
           });
         }
       #endif
+      #if !defined(MARAUDER_M5STICKS3) // no SD card on this board
       this->addNodes(menu, "Save/Load Files", TFTCYAN, SD_UPDATE, [this]() {
         this->changeMenu(&saveFileMenu, true);
       });
+      #endif
       #ifndef HAS_MINI_SCREEN
         this->addNodes(menu, "Brightness", TFTYELLOW, BRIGHTNESS, [this]() {
           this->brightnessMode();
@@ -5650,9 +5656,11 @@ void MenuFunctions::buildLazyMenu(Menu* menu)
       this->addNodes(menu, text08, TFTBLUE, SETTINGS, [this]() {
         this->changeMenu(&settingsMenu, true);
       });
+      #if !defined(MARAUDER_M5STICKS3) // no GPS and no text input on this board
       this->addNodes(menu, "Geofences", TFTGREEN, GPS_MENU, [this]() {
         this->buildGeofenceMenu();
       });
+      #endif
       #ifdef HAS_SD
         if (sd_obj.supported) {
           sdDeleteMenu.parentMenu = &deviceMenu;
@@ -5749,7 +5757,8 @@ float MenuFunctions::calculateGraphScale(int16_t value) {
 float MenuFunctions::graphScaleCheck(const int16_t array[SCREEN_WIDTH]) {
   int16_t maxValue = 0;
 
-  // Iterate through the array to find the highest value
+  // Iterate through the array to find the highest value.
+  // StickS3 and Cardputer size _analyzer_values to SCREEN_WIDTH; the loop matches it.
   for (int16_t i = 0; i < SCREEN_WIDTH; i++) {
     if (array[i] > maxValue) {
       maxValue = array[i];
@@ -5785,16 +5794,28 @@ float MenuFunctions::graphScaleCheckSmall(const uint8_t array[CHAN_PER_PAGE]) {
 }
 
 void MenuFunctions::drawMaxLine(int16_t value, uint16_t color) {
-  display_obj.tft.drawLine(0, TFT_HEIGHT - (value * this->_graph_scale), TFT_WIDTH, TFT_HEIGHT - (value * this->_graph_scale), color);
-  display_obj.tft.setCursor(0, TFT_HEIGHT - (value * this->_graph_scale));
+  #if defined(MARAUDER_M5STICKS3)
+    const int base_y = SCREEN_HEIGHT;
+    const int line_width = SCREEN_WIDTH;
+  #else
+    const int base_y = TFT_HEIGHT;
+    const int line_width = TFT_WIDTH;
+  #endif
+  display_obj.tft.drawLine(0, base_y - (value * this->_graph_scale), line_width, base_y - (value * this->_graph_scale), color);
+  display_obj.tft.setCursor(0, base_y - (value * this->_graph_scale));
   display_obj.tft.setTextColor(color, TFT_BLACK);
   display_obj.tft.setTextSize(1);
   display_obj.tft.println((String)(value / BASE_MULTIPLIER));
 }
 
 void MenuFunctions::drawMaxLine(uint8_t value, uint16_t color) {
+  #if defined(MARAUDER_M5STICKS3)
+    const int base_y = SCREEN_HEIGHT;
+  #else
+    const int base_y = TFT_HEIGHT;
+  #endif
   //display_obj.tft.drawLine(0, TFT_HEIGHT - (value * this->_graph_scale), TFT_WIDTH, TFT_HEIGHT - (value * this->_graph_scale), color);
-  display_obj.tft.setCursor(0, TFT_HEIGHT - (value * this->_graph_scale));
+  display_obj.tft.setCursor(0, base_y - (value * this->_graph_scale));
   display_obj.tft.setTextColor(color, TFT_BLACK);
   display_obj.tft.setTextSize(1);
   display_obj.tft.println((String)value);
@@ -5847,10 +5868,19 @@ void MenuFunctions::drawGraphSmall(uint8_t *values) {
 }
 
 void MenuFunctions::drawGraph(int16_t *values) {
-  #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
-    int width = TFT_WIDTH;
+  // StickS3 is landscape: plot across SCREEN_WIDTH and stand on SCREEN_HEIGHT.
+  #if defined(MARAUDER_M5STICKS3)
+    const int width = SCREEN_WIDTH;
+    const int base_y = SCREEN_HEIGHT;
+    const int divisor = width;
+  #elif !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
+    const int width = TFT_WIDTH;
+    const int base_y = TFT_HEIGHT;
+    const int divisor = TFT_WIDTH;
   #else
-    int width = SCREEN_WIDTH;
+    const int width = SCREEN_WIDTH;
+    const int base_y = TFT_WIDTH;
+    const int divisor = TFT_WIDTH;
   #endif
 
   int16_t maxValue = 0;
@@ -5861,27 +5891,18 @@ void MenuFunctions::drawGraph(int16_t *values) {
       if (values[i] > maxValue) {
         maxValue = values[i];
       }
-      #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
-        display_obj.tft.drawLine(i, TFT_HEIGHT, i, TFT_HEIGHT - GRAPH_VERT_LIM, TFT_BLACK);
-        display_obj.tft.drawLine(i, TFT_HEIGHT, i, TFT_HEIGHT - (values[i] * this->_graph_scale), TFT_CYAN);
-      #else
-        display_obj.tft.drawLine(i, TFT_WIDTH, i, TFT_WIDTH - GRAPH_VERT_LIM, TFT_BLACK);
-        display_obj.tft.drawLine(i, TFT_WIDTH, i, TFT_WIDTH - (values[i] * this->_graph_scale), TFT_CYAN);
+      display_obj.tft.drawLine(i, base_y, i, base_y - GRAPH_VERT_LIM, TFT_BLACK);
+      display_obj.tft.drawLine(i, base_y, i, base_y - (values[i] * this->_graph_scale), TFT_CYAN);
+      #if defined(MARAUDER_CARDPUTER) || defined(MARAUDER_CARDPUTER_ADV)
         display_obj.tft.setCursor(0, 0);
         display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK);
       #endif
     }
     else {
       int16_t ch_val = values[i] * -1;
-      #if !defined(MARAUDER_CARDPUTER) && !defined(MARAUDER_CARDPUTER_ADV)
-        display_obj.tft.drawLine(i, TFT_HEIGHT, i, TFT_HEIGHT - GRAPH_VERT_LIM, TFT_BLACK);
-        display_obj.tft.drawLine(i, TFT_HEIGHT, i, TFT_HEIGHT - GRAPH_VERT_LIM, TFT_RED);
-        display_obj.tft.setCursor(i, TFT_HEIGHT - GRAPH_VERT_LIM);
-      #else
-        display_obj.tft.drawLine(i, TFT_WIDTH, i, TFT_WIDTH - GRAPH_VERT_LIM, TFT_BLACK);
-        display_obj.tft.drawLine(i, TFT_WIDTH, i, TFT_WIDTH - GRAPH_VERT_LIM, TFT_RED);
-        display_obj.tft.setCursor(i, TFT_WIDTH - GRAPH_VERT_LIM);
-      #endif
+      display_obj.tft.drawLine(i, base_y, i, base_y - GRAPH_VERT_LIM, TFT_BLACK);
+      display_obj.tft.drawLine(i, base_y, i, base_y - GRAPH_VERT_LIM, TFT_RED);
+      display_obj.tft.setCursor(i, base_y - GRAPH_VERT_LIM);
       display_obj.tft.setTextColor(TFT_BLACK, TFT_RED);
       display_obj.tft.setTextSize(1);
       display_obj.tft.println((String)ch_val);
@@ -5889,7 +5910,7 @@ void MenuFunctions::drawGraph(int16_t *values) {
   }
 
   this->drawMaxLine(maxValue, TFT_GREEN); // Draw max
-  this->drawMaxLine((int16_t)(total / TFT_WIDTH), TFT_ORANGE); // Draw average
+  this->drawMaxLine((int16_t)(total / divisor), TFT_ORANGE); // Draw average
 }
 
 void MenuFunctions::renderGraphUI(uint8_t scan_mode) {
