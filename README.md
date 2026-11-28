@@ -1,48 +1,72 @@
-# ESP32 Marauder (M5StickS3 port)
+# ESP32 Marauder — M5StickS3 port
 
-This fork adds M5StickS3 support to ESP32 Marauder v1.21.0.
-Build and flash instructions: [docs/M5STICKS3.md](docs/M5STICKS3.md).
-Prebuilt image: eleases/M5StickS3-Marauder-v1.21.0.bin.
+Port of [ESP32 Marauder](https://github.com/justcallmekoko/ESP32Marauder) v1.21.0 to
+**M5StickS3** (ESP32-S3-PICO-1-N8R8, 8 MB flash, 8 MB PSRAM).
 
----
-<!---[![License: MIT](https://img.shields.io/github/license/mashape/apistatus.svg)](https://github.com/justcallmekoko/ESP32Marauder/blob/master/LICENSE)--->
-<!---[![Gitter](https://badges.gitter.im/justcallmekoko/ESP32Marauder.png)](https://gitter.im/justcallmekoko/ESP32Marauder)--->
-<!---[![Build Status](https://travis-ci.com/justcallmekoko/ESP32Marauder.svg?branch=master)](https://travis-ci.com/justcallmekoko/ESP32Marauder)--->
-<!---Shields/Badges https://shields.io/--->
+The port is a patch on top of upstream, not a rewrite: display, buttons, panel power,
+status bar and build environment for this board.
 
-# ESP32 Marauder
-<p align="center"><img alt="Marauder logo" src="https://github.com/justcallmekoko/ESP32Marauder/blob/master/pictures/marauder_skull_patch_04_full_final.png?raw=true" width="300"></p>
-<p align="center">
-  <b>A suite of WiFi/Bluetooth offensive and defensive tools for the ESP32</b>
-  <br><br>
-  <a href="https://github.com/justcallmekoko/ESP32Marauder/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
-  <a href="https://gitter.im/justcallmekoko/ESP32Marauder"><img alt="Gitter" src="https://badges.gitter.im/justcallmekoko/ESP32Marauder.png"/></a>
-  <br>
-  <a href="https://twitter.com/intent/follow?screen_name=jcmkyoutube"><img src="https://img.shields.io/twitter/follow/jcmkyoutube?style=social&logo=twitter" alt="Twitter"></a>
-  <a href="https://www.instagram.com/just.call.me.koko"><img src="https://img.shields.io/badge/Follow%20Me-Instagram-orange" alt="Instagram"/></a>
-  <br><br>
-</p>
-    
-[![Build and Push](https://github.com/justcallmekoko/ESP32Marauder/actions/workflows/build_push.yml/badge.svg)](https://github.com/justcallmekoko/ESP32Marauder/actions/workflows/build_push.yml)
-[![Firmware coverage](https://codecov.io/gh/justcallmekoko/ESP32Marauder/branch/develop/graph/badge.svg?flag=firmware-unit-tests)](https://app.codecov.io/gh/justcallmekoko/ESP32Marauder/tree/develop)
+**Русская версия: [README.ru.md](README.ru.md)**
 
-## Getting Started
-Download the [latest release](https://github.com/justcallmekoko/ESP32Marauder/releases/latest) of the firmware.  
+## Status
 
-Check out the project [wiki](https://github.com/justcallmekoko/ESP32Marauder/wiki) for a full overview of the ESP32 Marauder
+Working: boot, menu, both buttons, passive Wi-Fi scan, BLE scan, serial CLI
+(`help`, `scanall`, `stopscan`, `settings`, `reboot`), real battery / USB indication.
 
-## FCC module identifiers
+Not available on this hardware (there is no such hardware in the device): SD card,
+GPS, touch screen, dedicated battery gauge, RGB LED. Marauder hides or stubs those paths.
 
-The Device Info screen reports the FCC ID of the radio module fitted to supported JustCallMeKoko hardware. This is the module identifier, not a claim that every carrier-board or enclosure configuration has a separate end-product grant.
+Known bugs and limitations: [docs/KNOWN_ISSUES.en.md](docs/KNOWN_ISSUES.en.md).
 
-| Hardware | Radio module | FCC ID |
-| --- | --- | --- |
-| Marauder v8, Marauder Mini v3, C5 Wardriver, C5 LowKey, BFFB v2 | ESP32-C5-WROOM-U | `2AC7Z-ESPC5WROOMU` |
-| Marauder v4, v6, v6.1, v7, original Mini, Marauder Kit | ESP32-WROOM-32U | `2AC7Z-ESP32WROOM32U` |
-| BFFB / Marauder Dev Board Pro | ESP32-WROOM-32E | `2AC7Z-ESP32WROOM32E` |
+## Install the prebuilt image
 
-The legacy mappings are the closest modular approvals for the modules specified by the repository hardware designs. Confirm the module marking on a physical unit before using an FCC ID for labeling or compliance documentation. Third-party targets display `See hardware label` because their module or complete-device certification can vary by production revision.
+`releases/M5StickS3-Marauder-v1.21.0.bin` — merged factory image, flash at `0x0`.
 
-# For Sale Now
-You can buy the ESP32 Marauder using [this link](https://www.justcallmekokollc.com)
+**M5Burner:** add the file as a local firmware and burn it as is (M5Burner writes with
+`--flash_mode dio`, exactly what this image needs).
 
+**esptool:**
+
+```powershell
+python -m esptool --port COM12 --baud 921600 --before default-reset --after hard-reset `
+  write-flash -z --flash_mode dio --flash_freq 80m --flash_size detect 0x0 `
+  M5StickS3-Marauder-v1.21.0.bin
+```
+
+`--flash_mode dio` is mandatory. With a QIO header the second-stage bootloader hangs in
+the watchdog and the screen stays dark.
+
+## Build from source
+
+```powershell
+python -m pip install platformio
+powershell -ExecutionPolicy Bypass -File pio\build.ps1
+```
+
+`pio\build.ps1` generates `pio\platformio.ini` from `pio\platformio.ini.in` with the core
+Network library paths of your machine, then runs PlatformIO. Toolchain: pioarduino
+55.03.39 (Arduino core 3.3.9 / IDF 5.5.4).
+
+Output: `pio\.pio\build\marauder-sticks3\firmware.factory.bin`.
+
+Port details, pin map and the bug list that had to be worked around are in
+[docs/PORT.en.md](docs/PORT.en.md).
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/PORT.en.md](docs/PORT.en.md) | pin map, build, flashing, why each patch exists |
+| [docs/KNOWN_ISSUES.en.md](docs/KNOWN_ISSUES.en.md) | known bugs, limitations, what is not tested |
+| [docs/LEGAL.en.md](docs/LEGAL.en.md) | legal notice, licensing, acceptable use |
+
+Russian: [docs/PORT.ru.md](docs/PORT.ru.md), [docs/KNOWN_ISSUES.ru.md](docs/KNOWN_ISSUES.ru.md),
+[docs/LEGAL.ru.md](docs/LEGAL.ru.md).
+
+## Licence
+
+Upstream ESP32 Marauder is AGPL-3.0; this fork keeps that licence. Bundled libraries keep
+their own licences (TFT_eSPI, NimBLE-Arduino, ArduinoJson, LinkedList, AsyncTCP,
+ESPAsyncWebServer, ESP32Ping, MicroNMEA, EspSoftwareSerial, Adafruit BusIO).
+
+Read [docs/LEGAL.en.md](docs/LEGAL.en.md) before using or redistributing.
