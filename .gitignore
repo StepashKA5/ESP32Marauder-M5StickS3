@@ -1,0 +1,17 @@
+
+.pio/
+.venv/
+coverage.xml
+.vscode/arduino.json
+.vscode/c_cpp_properties.json
+.vscode/settings.json
+esp32_marauder/.vscode/settings.json
+__pycache__/
+*.pyc
+
+# M5StickS3 port
+.pio/
+pio/platformio.ini
+*.elf
+*.map
+

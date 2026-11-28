@@ -1,0 +1,63 @@
+; TEMPLATE - pio\build.ps1 generates platformio.ini from this file and substitutes
+; @NETWORK_LIB@ / @NETWORK_INC@ with the core Network paths for this machine.
+;
+; Toolchain: pioarduino 55.03.39 == Arduino core 3.3.9 / IDF 5.5.4, the
+; combination the S3 patches in pio/lib/TFT_eSPI and the Marauder sources target.
+;
+; The sketch lives in ../esp32_marauder. Libraries come from three places:
+;   * git dependencies pinned below (AsyncTCP / ESPAsyncWebServer),
+;   * the upstream submodules inside esp32_marauder/libraries,
+;   * the patched TFT_eSPI vendored in pio/lib/TFT_eSPI (Bodmer 2.5.34).
+
+[platformio]
+src_dir = ../esp32_marauder
+default_envs = marauder-sticks3
+
+[env:marauder-sticks3]
+platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.39/platform-espressif32.zip
+board = esp32-s3-devkitc1-n8r8
+framework = arduino
+
+board_build.psram = enabled
+board_build.psram_type = opi
+board_build.flash_mode = qio
+board_build.flash_size = 8MB
+board_build.partitions = partitions_sticks3_8Mb.csv
+board_upload.flash_size = 8MB
+board_upload.maximum_size = 8388608
+board_upload.flash_mode = dio
+
+build_flags =
+  -DMARAUDER_M5STICKS3
+  ; Without this TFT_eSPI and parts of the core compile as plain ESP32 and poke
+  ; SPI registers through a base of 0 -> StoreProhibited during display init.
+  -DCONFIG_IDF_TARGET_ESP32S3=1
+  -DARDUINO_USB_CDC_ON_BOOT=1
+  -DARDUINO_USB_MODE=1
+  -w
+  ; Upstream relies on -Wl,-zmuldefs for the WiFiScan globals; with core 3.x that
+  ; also splices two RMT implementations and the board aborts() at startup, so the
+  ; only duplicate left (ieee80211_raw_frame_sanity_check) is redirected here.
+  -Wl,--wrap=ieee80211_raw_frame_sanity_check
+  ; AsyncTCP, ESPAsyncWebServer and the WiFi core library all include <Network.h>,
+  ; but PlatformIO does not propagate framework library includes to libraries.
+  -I"@NETWORK_INC@"
+
+lib_deps =
+  symlink://@NETWORK_LIB@
+  https://github.com/ESP32Async/AsyncTCP.git#v3.4.8
+  https://github.com/ESP32Async/ESPAsyncWebServer.git#v3.8.1
+  https://github.com/marian-craciunescu/ESP32Ping.git#1.6
+  https://github.com/stevemarple/MicroNMEA.git#v2.0.6
+  https://github.com/plerup/espsoftwareserial.git#8.1.0
+  https://github.com/adafruit/Adafruit_BusIO.git#1.16.2
+  symlink://../esp32_marauder/libraries/ArduinoJson
+  symlink://../esp32_marauder/libraries/LinkedList
+  symlink://../esp32_marauder/libraries/NimBLE-Arduino
+  symlink://lib/TFT_eSPI
+
+; Upstream keeps examples/extras inside esp32_marauder/libraries; only the
+; submodule sources themselves are built as libraries.
+build_src_filter = +<*> -<libraries/>
+
+lib_ldf_mode = deep+
